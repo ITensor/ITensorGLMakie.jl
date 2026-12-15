@@ -15,7 +15,7 @@ permissions:
 jobs:
   documentation:
     name: "Documentation"
-    uses: "ITensor/ITensorActions/.github/workflows/Documentation.yml@v2"
+    uses: "ITensor/ITensorActions/.github/workflows/Documentation.yml@v3"
     with:
       os: "ubuntu-22.04"
       localregistry: "https://github.com/ITensor/ITensorRegistry.git"
