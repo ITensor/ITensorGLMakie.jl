@@ -1,6 +1,8 @@
 using ITensorGLMakie
 using ITensors
+using NetworkLayout: Spring
 using ReferenceTests
+using StableRNGs: StableRNG
 using Test
 
 @testset "Basic test for ITensorGLMakie" begin
@@ -27,37 +29,23 @@ using Test
 
     tn = [ELn0, ψn1n2, hn1, hn2, ERn2]
 
-    R = @visualize figR ELn0 * ψn1n2 * hn1 * hn2 * ERn2
-    R1 = @visualize figR1 ELn0 * ψn1n2 * hn1
-    R2 = @visualize figR2 R1 * hn2 * ERn2 vertex_labels = ["T1", "T2", "T3"]
-    T = @visualize figT ELn0
+    # The layout starts from random vertex positions. Seed it with a `StableRNG` so the
+    # positions, and therefore the reference images, are the same on every Julia version.
+    layout = Spring(; dim = 2, rng = StableRNG(1))
+    R = @visualize figR ELn0 * ψn1n2 * hn1 * hn2 * ERn2 layout = layout
+    R1 = @visualize figR1 ELn0 * ψn1n2 * hn1 layout = layout
+    R2 = @visualize figR2 R1 * hn2 * ERn2 vertex_labels = ["T1", "T2", "T3"] layout = layout
+    T = @visualize figT ELn0 layout = layout
 
     @test R ≈ ELn0 * ψn1n2 * hn1 * hn2 * ERn2
     @test R1 ≈ ELn0 * ψn1n2 * hn1
     @test R2 ≈ ELn0 * ψn1n2 * hn1 * hn2 * ERn2
     @test T == ELn0
 
-    fig_tn = @visualize_noeval tn
+    fig_tn = @visualize_noeval tn layout = layout
 
-    # Reference comparison strategy:
-    #
-    # - On Julia 1.11+: real PSNR comparison against the committed refs
-    #   (threshold 40; GraphMakie convention is GOOD=60 / MEH=40).
-    #
-    # - On Julia <1.11: fall through with a trivially-passing comparator.
-    #   Makie renders visually differently between Julia 1.10 and 1.11+ for
-    #   reasons we haven't localized. A PSNR check against refs captured on
-    #   1.11+ would spuriously fail on 1.10 even when the render pipeline
-    #   is healthy. We still exercise the full `@visualize` → render → save
-    #   path; the visual regression gate is on 1.11+ only. Mirrors
-    #   GraphMakie.jl's `if VERSION < v"1.11"; MEH = 0; end`.
-    by = if extension != "png"
-        isequal
-    elseif VERSION >= v"1.11"
-        psnr_equality(40)
-    else
-        (_ref, _actual) -> true
-    end
+    # PSNR threshold 40 tolerates small rendering differences (GraphMakie uses GOOD=60, MEH=40).
+    by = extension == "png" ? psnr_equality(40) : isequal
 
     # Each `@test_reference` call gets its own `@testset` so a mismatch in
     # one doesn't prevent the others from running. ReferenceTests.jl throws
