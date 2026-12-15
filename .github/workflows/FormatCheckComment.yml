@@ -15,5 +15,5 @@ jobs:
     permissions:
       pull-requests: "write"
       actions: "read"
-    uses: "ITensor/ITensorActions/.github/workflows/FormatCheckComment.yml@v2"
+    uses: "ITensor/ITensorActions/.github/workflows/FormatCheckComment.yml@v3"
     secrets: "inherit"
